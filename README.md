@@ -201,6 +201,24 @@ Methodology and the circuit-breaker timeline: [docs/measurements/2026-08-16-mock
 
 Details, configs, and raw summaries: [docs/measurements/2026-10-18-vllm-modal](docs/measurements/2026-10-18-vllm-modal/README.md).
 
+### GPU Capacity: L40S, Cross-Checked
+
+2026-11-29: llm-slo-bench and `vllm bench serve` run back to back against vLLM 0.21.0 (Qwen3-8B, one L40S on Modal), load generator and server in one container. Direct to vLLM; the gateway was not in the path.
+
+| Offered | llm-slo-bench: req/s, TTFT p99 | `vllm bench serve`: req/s, TTFT p99 |
+| --- | --- | --- |
+| 40 rps | 38.1, 101 ms | 38.7, 103 ms |
+| 80 rps | 75.8, 149 ms | 77.0, 147 ms |
+| 100 rps | 91.0, 423 ms | 93.3, 407 ms |
+| 150 rps | 92.5, 10.4 s (22.5% timed out) | 95.6, 29.3 s (none failed) |
+
+- Both tools put the ceiling at about 95 req/s and 6.9k output tokens/s, with about 1,020 requests running in vLLM.
+- At 40 and 80 rps TTFT differs by at most 2 ms. Throughput is within 3.3% at every rate.
+- Under overload llm-slo-bench's 60 s timeout turns queueing into counted failures; its latency percentiles cover successful requests only.
+- One run per rate, with one fixed short prompt and prefix caching on, so varied real traffic would be slower.
+
+Method, limits, and raw results: [docs/measurements/2026-11-29-l40s-vllm-bench](docs/measurements/2026-11-29-l40s-vllm-bench/README.md). Harness: [loadtest/](loadtest/README.md).
+
 ## Design Decisions And Limitations
 
 - **No mid-stream provider switchover:** splicing a second provider onto partial output creates ambiguous provenance, duplicate tokens, overlapping cost, and a synthetic benchmark result.
