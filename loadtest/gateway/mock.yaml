@@ -1,0 +1,65 @@
+# Gateway config for the Modal mock-lane capacity test (loadtest/modal_app.py::mock_steps).
+# Mounted as /app/config.yaml. Same two in-process mock providers and resilience
+# settings as the checked-in config.yaml. Only two things change:
+#   - load_shedding limits are raised far above the test load, so the step
+#     test finds the gateway's processing ceiling, not the admission limit
+#   - logging is WARNING, so per-request logs don't dominate CPU at high rates
+version: "0.1.0"
+
+server:
+  host: "::"
+  port: 8000
+  debug: false
+
+providers:
+  - name: "mock_openai"
+    type: "mock"
+    model: "mock-model"
+    weight: 0.5
+    enabled: true
+    timeout: 30.0
+    max_retries: 3
+    stream_chunk_delay: 0.05
+    stream_content_chunks: 3
+
+  - name: "mock_vllm"
+    type: "mock"
+    model: "mock-model"
+    weight: 0.5
+    enabled: true
+    timeout: 30.0
+    max_retries: 3
+    stream_chunk_delay: 0.05
+    stream_content_chunks: 3
+
+logging:
+  level: "WARNING"
+
+metrics:
+  enabled: true
+  port: 9090
+
+load_shedding:
+  enabled: true
+  global_max_in_flight: 8000
+  per_provider_max_in_flight: 8000
+
+pricing:
+  mock-model:
+    input_per_1m: 0.15
+    output_per_1m: 0.60
+
+max_request_size: 1048576
+request_timeout: 35.0
+
+resilience:
+  circuit_breaker:
+    failure_threshold: 2
+    recovery_timeout: 5.0
+    expected_exception: "Exception"
+  retry:
+    max_attempts: 1
+    min_wait: 1.0
+    max_wait: 10.0
+    exponential_base: 2.0
+    jitter: true

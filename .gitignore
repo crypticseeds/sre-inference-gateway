@@ -80,3 +80,6 @@ python.md
 
 # Local History for Visual Studio Code
 .history/
+
+# Modal load-test run artifacts (publish selected runs under docs/measurements/)
+loadtest/runs/
