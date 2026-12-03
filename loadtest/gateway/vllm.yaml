@@ -1,0 +1,57 @@
+# Gateway config for the Modal GPU tests (loadtest/modal_app.py::gpu_steps, gpu_max).
+# Mounted as /app/config.yaml. One real provider: vLLM on the GPU, reached over
+# Modal's private IPv6 network. __VLLM_BASE_URL__ is replaced with the vLLM
+# container's address at startup. The key comes from Doppler (VLLM_API_KEY)
+# through a Modal Secret, never from this file.
+#
+# Known limit, measured rather than changed here: the provider's httpx client
+# uses httpx's default pool (100 connections). Beyond 100 concurrent upstream
+# requests per gateway process, requests wait in the pool instead of being shed.
+version: "0.1.0"
+
+server:
+  host: "::"
+  port: 8000
+  debug: false
+
+providers:
+  - name: "vllm"
+    type: "openai"
+    weight: 1.0
+    enabled: true
+    base_url: "__VLLM_BASE_URL__"
+    api_key_env: "VLLM_API_KEY"
+    timeout: 60.0
+    max_retries: 1
+
+logging:
+  level: "WARNING"
+
+metrics:
+  enabled: true
+  port: 9090
+
+load_shedding:
+  enabled: true
+  global_max_in_flight: 8000
+  per_provider_max_in_flight: 8000
+
+pricing:
+  qwen3-8b:  # Self-hosted: cost is GPU time, not tokens.
+    input_per_1m: 0.0
+    output_per_1m: 0.0
+
+max_request_size: 1048576
+request_timeout: 65.0
+
+resilience:
+  circuit_breaker:
+    failure_threshold: 2
+    recovery_timeout: 5.0
+    expected_exception: "Exception"
+  retry:
+    max_attempts: 1
+    min_wait: 1.0
+    max_wait: 10.0
+    exponential_base: 2.0
+    jitter: true
