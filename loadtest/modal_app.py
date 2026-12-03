@@ -64,12 +64,16 @@ SERVED_MODEL = "qwen3-8b"
 GPU = os.environ.get("LOADTEST_GPU", "L40S")  # Modal GPU type, e.g. L40S, H100, A100-80GB
 # Where GPU runs go. "uk" had no L40S or A100-80GB capacity for hours; "eu" had an L40S in 30 s.
 GPU_REGION = os.environ.get("LOADTEST_GPU_REGION", "eu")
-# Cores for the all-in-one GPU container, shared by vLLM, the gateway and the bench.
-# Each step reports per-process-tree CPU, so contention is visible.
-STACK_CPU = 16.0
+# CPU and memory *reservations* for the all-in-one GPU container, shared by vLLM,
+# the gateway and the bench. They are floors, not limits, and are billed alongside
+# the GPU. A saturation run used about 2 cores for vLLM and under 0.5 for the bench;
+# each step still reports per-process-tree CPU, so contention stays visible.
+STACK_CPU = 6.0
+STACK_MEMORY_MB = 16384
+STEP_TIMEOUT_S = 15 * 60  # Server-side cap on one step (a step is ~70 s plus queue drain).
 GATEWAY_PORT = 8001  # In the GPU container; vLLM has PORT.
 
-GATEWAY_CPU = 8.0
+GATEWAY_CPU = 4.0
 # 4 cores schedule quickly; use 16 for saturation runs with ~1,000 open streams
 # so the client stays off the critical path (check the "bench cores" column).
 BENCH_CPU = float(os.environ.get("LOADTEST_BENCH_CPU", "4"))
@@ -88,7 +92,12 @@ SERVER_LIFETIME_S = 3 * 3600  # Hard cap so a lost client can't leave a GPU runn
 if modal.is_local() and not GATEWAY_IMAGE:
     sys.exit("Set LOADTEST_GATEWAY_IMAGE, e.g. <dockerhub-user>/sre-inference-gateway:<git sha>")
 
-app = modal.App("sre-gateway-loadtest")
+# Three apps under one name, because `modal run` builds every image in the app that
+# owns the entrypoint. This way CPU-only runs never build the large vLLM image, and
+# gpu_check builds neither.
+app = modal.App("sre-gateway-loadtest")  # smoke, mock_steps
+gpu_app = modal.App("sre-gateway-loadtest")  # gpu_steps, gpu_max, gpu_compare
+probe_app = modal.App("sre-gateway-loadtest")  # gpu_check
 coord = modal.Dict.from_name("sre-gateway-loadtest", create_if_missing=True)
 cache = modal.Volume.from_name("sre-gateway-loadtest-cache", create_if_missing=True)
 # Copied from the local environment that `doppler run` populated. Empty in containers.
@@ -307,17 +316,18 @@ def _serve(run_id: str, role: str, command: list[str], health_path: str, cwd: st
 # ---------------------------------------------------------------------------
 
 
-@app.cls(
+@gpu_app.cls(
     image=gpu_stack_image,
     gpu=GPU,
     cpu=STACK_CPU,
-    memory=32768,
+    memory=STACK_MEMORY_MB,
     region=GPU_REGION,
     volumes={"/cache": cache},
     secrets=[vllm_secret],
     startup_timeout=STARTUP_TIMEOUT_S,  # @enter loads the model; the first start downloads ~16 GB.
-    timeout=3600,  # Per step.
-    scaledown_window=600,  # Stay warm between steps; the app stops when the run ends.
+    timeout=STEP_TIMEOUT_S,
+    # Warm between back-to-back steps, but not idling for long if the client is lost.
+    scaledown_window=120,
     max_containers=1,
 )
 class GpuStack:
@@ -464,7 +474,7 @@ def gateway(run_id: str, config_yaml: str, workers: int, tracing: bool, anchor: 
 @app.function(
     image=bench_image,
     cpu=BENCH_CPU,
-    memory=16384,
+    memory=4096,
     region=REGION,
     i6pn=True,
     secrets=[vllm_secret],
@@ -751,7 +761,7 @@ def _run(scenario: str, servers: list, targets: list[str], profile: str, options
         print(f"artifacts: {out_dir}")
 
 
-@app.function(image=modal.Image.debian_slim(python_version="3.12"), gpu=GPU, region=REGION, timeout=120)
+@probe_app.function(image=modal.Image.debian_slim(python_version="3.12"), gpu=GPU, region=REGION, timeout=120)
 def gpu_probe() -> dict:
     """Seconds of GPU time: report where Modal placed the GPU, then exit."""
     smi = subprocess.run(
@@ -760,7 +770,7 @@ def gpu_probe() -> dict:
     return {"cloud": _cloud(), "region": os.environ.get("MODAL_REGION", "unknown"), "gpu": smi.stdout.strip()}
 
 
-@app.local_entrypoint()
+@probe_app.local_entrypoint()
 def gpu_check(wait_min: int = 20):
     """Is LOADTEST_GPU available in LOADTEST_REGION? Queued time costs nothing."""
     started = time.monotonic()
@@ -815,9 +825,9 @@ def mock_steps(
     )
 
 
-@app.local_entrypoint()
+@gpu_app.local_entrypoint()
 def gpu_steps(
-    rates: str = "5,10,20,30,40,60,80,100,120",  # Sized for an L40S; widen for bigger GPUs.
+    rates: str = "20,60,90,100",  # Around the L40S ceiling of ~95 req/s; widen for bigger GPUs.
     targets: str = "direct,gateway",
     workers: int = 1,
     max_num_seqs: int = 256,
@@ -827,19 +837,20 @@ def gpu_steps(
     p99_ttft_ms: float = 2000.0,
     tracing: bool = True,
     warmup_s: int = 60,
+    max_minutes: int = 30,
     out: str = "",
 ):
     """Highest req/s within the SLO for vLLM on one GPU, direct and through the gateway."""
     _run_gpu(f"{GPU.lower()}-steps", dict(
         rates=rates, targets=targets, ramp_s=ramp_s, hold_s=hold_s, max_in_flight=max_in_flight,
         p99_ttft_ms=p99_ttft_ms, workers=workers, max_num_seqs=max_num_seqs, tracing=tracing,
-        stop_on="slo", patience=2, warmup_s=warmup_s, out=out,
+        stop_on="slo", patience=2, warmup_s=warmup_s, max_minutes=max_minutes, out=out,
     ))
 
 
-@app.local_entrypoint()
+@gpu_app.local_entrypoint()
 def gpu_max(
-    rates: str = "20,40,60,80,100,150,200,250,300,400",  # Sized for an L40S; widen for bigger GPUs.
+    rates: str = "40,80,100,120",  # Around the L40S ceiling of ~95 req/s; widen for bigger GPUs.
     targets: str = "direct",
     workers: int = 1,
     max_num_seqs: int = 1024,
@@ -850,6 +861,7 @@ def gpu_max(
     tracing: bool = False,
     patience: int = 2,
     warmup_s: int = 60,
+    max_minutes: int = 30,
     out: str = "",
 ):
     """Push the GPU to saturation: keep raising the rate until goodput stops growing.
@@ -860,17 +872,32 @@ def gpu_max(
     _run_gpu(f"{GPU.lower()}-max", dict(
         rates=rates, targets=targets, ramp_s=ramp_s, hold_s=hold_s, max_in_flight=max_in_flight,
         p99_ttft_ms=p99_ttft_ms, workers=workers, max_num_seqs=max_num_seqs, tracing=tracing,
-        stop_on="saturation", patience=patience, warmup_s=warmup_s, out=out,
+        stop_on="saturation", patience=patience, warmup_s=warmup_s, max_minutes=max_minutes, out=out,
     ))
 
 
-@app.local_entrypoint()
+def _within(call, deadline: float):
+    """Result of a spawned GPU call, or stop the run once its time budget is spent.
+
+    This is the cost backstop: it covers a hung step and a container that crash-loops
+    during startup. Leaving the entrypoint stops the app. It needs a live client;
+    server-side, STEP_TIMEOUT_S and the scaledown window apply.
+    """
+    try:
+        return call.get(timeout=max(0.0, deadline - time.monotonic()))
+    except (TimeoutError, modal.exception.TimeoutError) as exc:
+        call.cancel(terminate_containers=True)
+        raise SystemExit(f"stopping: the run's --max-minutes budget or a step timeout was hit ({exc!r})") from exc
+
+
+@gpu_app.local_entrypoint()
 def gpu_compare(
-    rates: str = "40,80,100,120,150",
+    rates: str = "40,80,100,120",
     hold_s: int = 60,
     warmup_s: int = 60,
     max_num_seqs: int = 1024,
     max_in_flight: int = 8000,
+    max_minutes: int = 30,
     out: str = "",
 ):
     """llm-slo-bench vs `vllm bench serve`, back to back at each rate, on one warm vLLM.
@@ -897,6 +924,7 @@ def gpu_compare(
     }, indent=2))
     print(f"compare -> {out_dir}", flush=True)
     stack = GpuStack(max_num_seqs=max_num_seqs, with_gateway=False, workers=1, tracing=False)
+    deadline = time.monotonic() + max_minutes * 60
 
     def ours(rate: float, ramp_s: int, hold: int) -> dict:
         config = steps.bench_config(
@@ -904,7 +932,7 @@ def gpu_compare(
             profile="vllm", api_key_env=API_KEY_ENVS["direct"], max_in_flight=max_in_flight,
             p99_ttft_ms=2000.0,
         )
-        return stack.step.remote("vllm", config)
+        return _within(stack.step.spawn("vllm", config), deadline)
 
     if warmup_s > 0:
         print(f"warmup: {warmup_s}s at {rate_list[0]:g} req/s (not scored)", flush=True)
@@ -924,20 +952,22 @@ def gpu_compare(
         mine["vllm_samples"] = [steps.parse_vllm_metrics(text) for text in mine["vllm_samples"]]
         rows.append(steps.compare_row_ours(rate, mine))
         print(f"rate {rate:g}: vllm bench serve", flush=True)
-        theirs = stack.vllm_bench.remote(rate, hold_s, profile["prompt"], profile["max_completion_tokens"])
+        theirs = _within(
+            stack.vllm_bench.spawn(rate, hold_s, profile["prompt"], profile["max_completion_tokens"]), deadline
+        )
         (out_dir / f"vllm-bench-{rate:g}rps.json").write_text(json.dumps(
             {k: theirs.get(k) for k in ("exit_code", "stderr_tail", "result", "command", "wall_s", "bench_cpu_s",
                                         "target_cpu_s")}, indent=2))
         theirs["vllm_samples"] = [steps.parse_vllm_metrics(text) for text in theirs["vllm_samples"]]
         rows.append(steps.compare_row_vllm_bench(rate, theirs))
+        # Rewritten after every rate, so a run cut short keeps its table.
+        (out_dir / "compare.json").write_text(json.dumps(rows, indent=2))
+        (out_dir / "compare.md").write_text(steps.render_compare_table(rows) + "\n")
         print(steps.render_compare_table(rows[-2:]), flush=True)
         if theirs["exit_code"] != 0:
             print(theirs["stderr_tail"], flush=True)
 
-    table = steps.render_compare_table(rows)
-    (out_dir / "compare.json").write_text(json.dumps(rows, indent=2))
-    (out_dir / "compare.md").write_text(table + "\n")
-    print(table)
+    print(steps.render_compare_table(rows))
     print(f"artifacts: {out_dir}")
 
 
@@ -954,7 +984,8 @@ def _run_gpu(scenario: str, options: dict) -> None:
         tracing=options["tracing"],
     )
     # Every step runs in the same warm GPU container; the first call waits for
-    # Modal to schedule the GPU and for vLLM to load.
+    # Modal to schedule the GPU and for vLLM to load. The budget starts now.
+    deadline = time.monotonic() + options["max_minutes"] * 60
     _run(
         scenario,
         servers=[],
@@ -962,5 +993,5 @@ def _run_gpu(scenario: str, options: dict) -> None:
         profile="vllm",
         options=options,
         roles=["vllm", "gateway"] if with_gateway else ["vllm"],
-        step_fn=lambda target_role, config: stack.step.remote(target_role, config),
+        step_fn=lambda target_role, config: _within(stack.step.spawn(target_role, config), deadline),
     )
