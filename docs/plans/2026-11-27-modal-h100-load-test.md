@@ -1,7 +1,7 @@
 # Plan: Modal H100 load test for the gateway
 
 Date: 2026-11-27
-Status: code done. Run on Modal: `smoke`, `gpu_max` and the `vllm bench serve` comparison on an L40S. Not yet run: `mock_steps`, `gpu_steps`. Tasks 4-5 still open
+Status: code done. Run on Modal: `smoke`, `gpu_max` and the `vllm bench serve` comparison on an L40S. Not yet run: `mock_steps`, `gpu_steps`. Task 5 done for the L40S comparison; task 4 still open
 
 ## Goal
 
@@ -90,5 +90,5 @@ Copy the chosen runs to `docs/measurements/`. Update the README benchmark sectio
 
 - `smoke` passed on Modal (CPU only, gateway with mock providers).
 - L40S, Qwen3-8B, direct to vLLM, compared with `vllm bench serve`: both put the ceiling at about 95 req/s and 6.9k output tokens/s. Below saturation, TTFT and inter-token latency agree within 2 ms at p50 and p99.
-- The earlier `gpu_max` run overstated throughput, because it divided by the send window. Use the comparison run for throughput. Raw results are in the git-ignored `loadtest/runs/` and still need publishing (task 5).
+- The earlier `gpu_max` run overstated throughput, because it divided by the send window. Use the comparison run for throughput. The comparison is published in `docs/measurements/2026-11-29-l40s-vllm-bench/`.
 - Never run on Modal: `mock_steps`, and the gateway inside the GPU container (`gpu_steps`).

@@ -1,0 +1,509 @@
+{
+  "exit_code": 1,
+  "stderr_tail": "slo: fail p99_ttft_ms observed=10018.815 threshold=2000 samples=7097\nslo: fail max_error_rate observed=0.022317123570739773 threshold=0.01 samples=7259\nslo: pass max_dropped_rate observed=0 threshold=0.01 samples=7259\nerror: one or more SLOs failed",
+  "summary": {
+    "schema_version": 1,
+    "counts": {
+      "scheduled": 7259,
+      "started": 7259,
+      "success": 7097,
+      "dropped": 0,
+      "canceled": 0,
+      "timeout": 162,
+      "stream_error": 0,
+      "http_error": 0,
+      "error_rate": 0.022317123570739773,
+      "dropped_rate": 0
+    },
+    "metrics": {
+      "ttfb": {
+        "count": 7097,
+        "min": 2.842,
+        "max": 614.399,
+        "mean": 46.551103705791185,
+        "p50": 22.927,
+        "p90": 88.831,
+        "p95": 181.631,
+        "p99": 390.399,
+        "lowest_trackable": 0.001,
+        "highest_trackable": 3600000,
+        "significant_figures": 3,
+        "unit": "ms",
+        "distribution": [
+          {
+            "percentile": 0,
+            "value": 2.843
+          },
+          {
+            "percentile": 50,
+            "value": 22.927
+          },
+          {
+            "percentile": 75,
+            "value": 60.191
+          },
+          {
+            "percentile": 87.5,
+            "value": 82.623
+          },
+          {
+            "percentile": 93.75,
+            "value": 135.679
+          },
+          {
+            "percentile": 96.875,
+            "value": 251.775
+          },
+          {
+            "percentile": 98.4375,
+            "value": 359.679
+          },
+          {
+            "percentile": 99.21875,
+            "value": 408.063
+          },
+          {
+            "percentile": 99.609375,
+            "value": 458.751
+          },
+          {
+            "percentile": 99.8046875,
+            "value": 540.671
+          },
+          {
+            "percentile": 99.90234375,
+            "value": 571.391
+          },
+          {
+            "percentile": 99.951171875,
+            "value": 591.871
+          },
+          {
+            "percentile": 99.9755859375,
+            "value": 607.231
+          },
+          {
+            "percentile": 99.98779296875,
+            "value": 614.399
+          },
+          {
+            "percentile": 100,
+            "value": 614.399
+          }
+        ]
+      },
+      "ttft": {
+        "count": 7097,
+        "min": 34.144,
+        "max": 10190.847,
+        "mean": 4089.5978492320696,
+        "p50": 3657.727,
+        "p90": 9232.383,
+        "p95": 9854.975,
+        "p99": 10018.815,
+        "lowest_trackable": 0.001,
+        "highest_trackable": 3600000,
+        "significant_figures": 3,
+        "unit": "ms",
+        "distribution": [
+          {
+            "percentile": 0,
+            "value": 34.175
+          },
+          {
+            "percentile": 50,
+            "value": 3657.727
+          },
+          {
+            "percentile": 75,
+            "value": 7053.311
+          },
+          {
+            "percentile": 87.5,
+            "value": 8945.663
+          },
+          {
+            "percentile": 93.75,
+            "value": 9789.439
+          },
+          {
+            "percentile": 96.875,
+            "value": 9945.087
+          },
+          {
+            "percentile": 98.4375,
+            "value": 10002.431
+          },
+          {
+            "percentile": 99.21875,
+            "value": 10027.007
+          },
+          {
+            "percentile": 99.609375,
+            "value": 10043.391
+          },
+          {
+            "percentile": 99.8046875,
+            "value": 10067.967
+          },
+          {
+            "percentile": 99.90234375,
+            "value": 10100.735
+          },
+          {
+            "percentile": 99.951171875,
+            "value": 10166.271
+          },
+          {
+            "percentile": 99.9755859375,
+            "value": 10182.655
+          },
+          {
+            "percentile": 99.98779296875,
+            "value": 10190.847
+          },
+          {
+            "percentile": 100,
+            "value": 10190.847
+          }
+        ]
+      },
+      "chunk_itl": {
+        "count": 496811,
+        "min": 21.6,
+        "max": 345.855,
+        "mean": 128.30944031432477,
+        "p50": 140.671,
+        "p90": 154.367,
+        "p95": 159.487,
+        "p99": 265.727,
+        "lowest_trackable": 0.001,
+        "highest_trackable": 3600000,
+        "significant_figures": 3,
+        "unit": "ms",
+        "distribution": [
+          {
+            "percentile": 0,
+            "value": 21.615
+          },
+          {
+            "percentile": 50,
+            "value": 140.671
+          },
+          {
+            "percentile": 75,
+            "value": 147.711
+          },
+          {
+            "percentile": 87.5,
+            "value": 152.831
+          },
+          {
+            "percentile": 93.75,
+            "value": 157.951
+          },
+          {
+            "percentile": 96.875,
+            "value": 165.887
+          },
+          {
+            "percentile": 98.4375,
+            "value": 226.943
+          },
+          {
+            "percentile": 99.21875,
+            "value": 273.919
+          },
+          {
+            "percentile": 99.609375,
+            "value": 312.575
+          },
+          {
+            "percentile": 99.8046875,
+            "value": 325.631
+          },
+          {
+            "percentile": 99.90234375,
+            "value": 335.615
+          },
+          {
+            "percentile": 99.951171875,
+            "value": 339.455
+          },
+          {
+            "percentile": 99.9755859375,
+            "value": 342.527
+          },
+          {
+            "percentile": 99.98779296875,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.993896484375,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.9969482421875,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.99847412109375,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.99923706054688,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.99961853027344,
+            "value": 345.599
+          },
+          {
+            "percentile": 99.99980926513672,
+            "value": 345.855
+          },
+          {
+            "percentile": 100,
+            "value": 345.855
+          }
+        ]
+      },
+      "request_duration": {
+        "count": 7097,
+        "min": 2024.448,
+        "max": 20725.759,
+        "mean": 13198.32589995773,
+        "p50": 13983.743,
+        "p90": 18628.607,
+        "p95": 18972.671,
+        "p99": 19562.495,
+        "lowest_trackable": 0.001,
+        "highest_trackable": 3600000,
+        "significant_figures": 3,
+        "unit": "ms",
+        "distribution": [
+          {
+            "percentile": 0,
+            "value": 2025.471
+          },
+          {
+            "percentile": 50,
+            "value": 13983.743
+          },
+          {
+            "percentile": 75,
+            "value": 16875.519
+          },
+          {
+            "percentile": 87.5,
+            "value": 18382.847
+          },
+          {
+            "percentile": 93.75,
+            "value": 18874.367
+          },
+          {
+            "percentile": 96.875,
+            "value": 19152.895
+          },
+          {
+            "percentile": 98.4375,
+            "value": 19382.271
+          },
+          {
+            "percentile": 99.21875,
+            "value": 19628.031
+          },
+          {
+            "percentile": 99.609375,
+            "value": 19890.175
+          },
+          {
+            "percentile": 99.8046875,
+            "value": 19988.479
+          },
+          {
+            "percentile": 99.90234375,
+            "value": 20135.935
+          },
+          {
+            "percentile": 99.951171875,
+            "value": 20479.999
+          },
+          {
+            "percentile": 99.9755859375,
+            "value": 20627.455
+          },
+          {
+            "percentile": 99.98779296875,
+            "value": 20725.759
+          },
+          {
+            "percentile": 100,
+            "value": 20725.759
+          }
+        ]
+      },
+      "tokens_per_second": {
+        "count": 7097,
+        "min": 6.864,
+        "max": 35.679,
+        "mean": 8.614417359447653,
+        "p50": 7.003,
+        "p90": 12.663,
+        "p95": 15.791,
+        "p99": 24.623,
+        "lowest_trackable": 0.001,
+        "highest_trackable": 3600000,
+        "significant_figures": 3,
+        "unit": "tokens_per_second",
+        "distribution": [
+          {
+            "percentile": 0,
+            "value": 6.867
+          },
+          {
+            "percentile": 50,
+            "value": 7.003
+          },
+          {
+            "percentile": 75,
+            "value": 8.503
+          },
+          {
+            "percentile": 87.5,
+            "value": 11.543
+          },
+          {
+            "percentile": 93.75,
+            "value": 15.079
+          },
+          {
+            "percentile": 96.875,
+            "value": 18.047
+          },
+          {
+            "percentile": 98.4375,
+            "value": 22.111
+          },
+          {
+            "percentile": 99.21875,
+            "value": 25.375
+          },
+          {
+            "percentile": 99.609375,
+            "value": 28.127
+          },
+          {
+            "percentile": 99.8046875,
+            "value": 31.055
+          },
+          {
+            "percentile": 99.90234375,
+            "value": 32.383
+          },
+          {
+            "percentile": 99.951171875,
+            "value": 33.311
+          },
+          {
+            "percentile": 99.9755859375,
+            "value": 34.559
+          },
+          {
+            "percentile": 99.98779296875,
+            "value": 35.679
+          },
+          {
+            "percentile": 100,
+            "value": 35.679
+          }
+        ]
+      }
+    },
+    "usage": {
+      "samples": 7097,
+      "complete": true,
+      "prompt_tokens": 141940,
+      "completion_tokens": 511005,
+      "total_tokens": 652945,
+      "cost_usd": 0
+    },
+    "slo_outcomes": [
+      {
+        "metric": "p99_ttft_ms",
+        "observed": 10018.815,
+        "operator": "<=",
+        "threshold": 2000,
+        "sample_count": 7097,
+        "status": "fail",
+        "pass": false
+      },
+      {
+        "metric": "max_error_rate",
+        "observed": 0.022317123570739773,
+        "operator": "<=",
+        "threshold": 0.01,
+        "sample_count": 7259,
+        "status": "fail",
+        "pass": false
+      },
+      {
+        "metric": "max_dropped_rate",
+        "observed": 0,
+        "operator": "<=",
+        "threshold": 0.01,
+        "sample_count": 7259,
+        "status": "pass",
+        "pass": true
+      }
+    ]
+  },
+  "config": {
+    "version": 1,
+    "target": {
+      "base_url": "http://127.0.0.1:8000/v1",
+      "model": "qwen3-8b",
+      "api_key_env": "VLLM_API_KEY"
+    },
+    "request": {
+      "prompt": "Explain KV caching in three sentences. /no_think",
+      "max_completion_tokens": 128,
+      "timeout": "60s",
+      "stream_idle_timeout": "10s"
+    },
+    "load": {
+      "max_in_flight": 8000,
+      "stages": [
+        {
+          "duration": "1s",
+          "target_rps": 120.0
+        },
+        {
+          "duration": "60s",
+          "target_rps": 120.0
+        }
+      ]
+    },
+    "slo": {
+      "p99_ttft_ms": 2000.0,
+      "max_error_rate": 0.01,
+      "max_dropped_rate": 0.01
+    },
+    "safety": {
+      "max_requests": 7330,
+      "max_duration": "61s",
+      "max_cost_usd": 1,
+      "reserve_cost_per_request_usd": 1e-06
+    },
+    "pricing": {
+      "input_usd_per_million_tokens": 0,
+      "output_usd_per_million_tokens": 0
+    }
+  },
+  "wall_s": 76.36067069399996,
+  "bench_cpu_s": 26.97,
+  "target_cpu_s": {
+    "vllm": 154.09000000000003
+  }
+}

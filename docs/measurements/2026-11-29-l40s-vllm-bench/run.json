@@ -1,0 +1,17 @@
+{
+  "scenario": "compare",
+  "started": "20261129-035935",
+  "region": "eu",
+  "gpu": "L40S",
+  "model": "Qwen/Qwen3-8B",
+  "vllm_version": "0.21.0",
+  "bench_version": "0.1.0",
+  "local_git_sha": "df63ae1e6f113394df5d55cba6fe700eb1254794",
+  "options": {
+    "rates": "40,80,100,120,150",
+    "hold_s": 60,
+    "warmup_s": 60,
+    "max_num_seqs": 1024,
+    "max_in_flight": 8000
+  }
+}
